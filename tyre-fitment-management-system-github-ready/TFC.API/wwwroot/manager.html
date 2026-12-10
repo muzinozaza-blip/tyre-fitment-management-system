@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TFC | Manager</title><link rel="stylesheet" href="/css/style.css"></head>
+<body class="dashboard">
+<header class="topbar"><div class="brand"><span class="brand-mark">TFC</span><div>Tyre Fitment Centre<small>Manager Workspace</small></div></div><div class="topbar-actions"><span class="user-pill">Welcome, <b data-user-name></b></span><button class="btn btn-secondary btn-small" onclick="logout()">Logout</button></div></header>
+<main class="container">
+<section class="page-head"><div><span class="eyebrow">Manager workspace</span><h1>Operations</h1><p>Assign technicians, review proof of payment, check stock and manage your profile.</p></div><span class="badge" data-user-role></span></section>
+<div id="message" class="message"></div>
+<section class="stats" style="grid-template-columns:repeat(4,1fr)">
+<div class="stat"><span>Requests</span><strong id="sAll">-</strong></div><div class="stat"><span>Unassigned</span><strong id="sUnassigned">-</strong></div><div class="stat"><span>Pending status</span><strong id="sPending">-</strong></div><div class="stat"><span>Proofs to review</span><strong id="sProofs">-</strong></div>
+</section>
+<div class="tabs">
+<button class="tab active" data-tab="requests" onclick="showTab('requests')">Service requests</button>
+<button class="tab" data-tab="payments" onclick="showTab('payments')">Payment proofs</button>
+<button class="tab" data-tab="stock" onclick="showTab('stock')">Stock</button>
+<button class="tab" data-tab="profile" onclick="showTab('profile')">My profile</button>
+</div>
+
+<section id="requests" class="panel"><div class="panel-head"><h2>Service requests</h2><button class="btn btn-secondary btn-small" onclick="loadRequests()">↻ Refresh</button></div><div id="requestsTable" class="table-wrap"><div class="empty">Loading…</div></div></section>
+
+<section id="payments" class="panel hidden"><div class="panel-head"><h2>Proof of payment</h2><button class="btn btn-secondary btn-small" onclick="loadPayments()">↻ Refresh</button></div><div id="paymentsTable" class="table-wrap"><div class="empty">Loading…</div></div></section>
+
+<section id="stock" class="panel hidden"><div class="panel-head"><div><h2>Tyre stock</h2><p style="margin:2px 0 0;color:var(--muted);font-size:.9rem">View only. Stock changes are made by an administrator.</p></div><button class="btn btn-secondary btn-small" onclick="loadStock()">↻ Refresh</button></div><div id="stockTable" class="table-wrap"><div class="empty">Loading…</div></div></section>
+
+<section id="profile" class="panel hidden"><div class="panel-head"><div><h2>My profile</h2><p id="centreName" style="margin:2px 0 0;color:var(--muted);font-size:.9rem"></p></div></div>
+<form id="profileForm" class="form-grid">
+<div class="field"><label>First name *</label><input name="firstName" required></div><div class="field"><label>Last name</label><input name="lastName"></div>
+<div class="field"><label>Email</label><input name="email" type="email"></div><div class="field"><label>ID / phone</label><input name="idNo"></div>
+<div class="field full"><label>Street address</label><input name="street"></div>
+<div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div>
+</form></section>
+</main>
+<script src="/js/dashboard.js"></script>
+<script>
+setupDashboard(["Manager"]);
+let reqs=[],techs=[],statuses=[],proofs=[];
+const json={"Content-Type":"application/json"};
+function showTab(id){
+  document.querySelectorAll("main .panel").forEach(x=>x.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===id));
+  if(id==="requests")loadRequests();if(id==="payments")loadPayments();if(id==="stock")loadStock();if(id==="profile")loadProfile();
+}
+function badge(s){s=s||"Pending";const c=/complete|approved/i.test(s)&&!/progress/i.test(s)?"success":/cancel|reject/i.test(s)?"danger":/progress|assigned|started/i.test(s)?"warning":"";return `<span class="badge ${c}">${esc(s)}</span>`}
+const money=v=>v!=null?"R"+Number(v).toFixed(2):"—";
+const when=v=>v?new Date(v).toLocaleString():"—";
+function updateStats(){
+  document.getElementById("sAll").textContent=reqs.length;
+  document.getElementById("sUnassigned").textContent=reqs.filter(r=>!r.technician).length;
+  document.getElementById("sPending").textContent=reqs.filter(r=>/pending/i.test(r.status)).length;
+  document.getElementById("sProofs").textContent=proofs.filter(p=>p.reviewStatus==="Pending").length;
+}
+function techOptions(r){
+  const same=techs.filter(t=>t.tfcId!=null&&t.tfcId===r.tfcId),list=same.length?same:techs;
+  return '<option value="">Select technician…</option>'+list.map(t=>`<option value="${t.technicianId}" ${t.technicianId===r.technicianId?"selected":""}>${esc(t.name)}</option>`).join("");
+}
+function renderRequests(){
+  const el=document.getElementById("requestsTable");
+  el.innerHTML=reqs.length?`<table><thead><tr><th>Request</th><th>Date</th><th>Customer</th><th>Service</th><th>Technician</th><th>Assign</th><th>Status</th><th>Proofs</th></tr></thead><tbody>${reqs.map(r=>`<tr>
+<td><b>#${r.requestId}</b></td><td>${when(r.requestDate)}</td><td>${esc(r.customer)||"—"}${r.message?`<br><small style="color:var(--muted)">${esc(r.message)}</small>`:""}</td>
+<td>${esc(r.service)||"—"}${r.centre?`<br><small style="color:var(--muted)">${esc(r.centre)}</small>`:""}</td>
+<td>${r.technician?esc(r.technician):'<span class="badge warning">Unassigned</span>'}</td>
+<td style="white-space:nowrap"><select id="t${r.requestId}">${techOptions(r)}</select> <button onclick="assign(${r.requestId})">Assign</button></td>
+<td>${badge(r.status)}<br><select style="margin-top:6px" onchange="setStatus(${r.requestId},this.value)"><option value="">Change…</option>${statuses.map(s=>`<option>${esc(s)}</option>`).join("")}</select></td>
+<td>${r.proofs?`<a class="card-link" style="margin:0" href="#" onclick="showTab('payments');return false">${r.proofs} file${r.proofs>1?"s":""}</a>`:"—"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No service requests yet.</div>';
+}
+async function loadRequests(){
+  try{
+    const [r,t,s]=await Promise.all([api("/api/Manager/requests"),api("/api/Manager/technicians"),api("/api/Staff/statuses")]);
+    reqs=r;techs=t;statuses=s.map(x=>x.statusName).filter(Boolean);
+    renderRequests();updateStats();
+  }catch(e){document.getElementById("requestsTable").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function assign(id){
+  const v=document.getElementById("t"+id).value;
+  if(!v){showMessage("message","Choose a technician first.","error");return}
+  try{await api("/api/Manager/requests/"+id+"/assign",{method:"POST",headers:json,body:JSON.stringify({technicianId:Number(v)})});showMessage("message","Technician assigned to request #"+id+".","success");loadRequests()}
+  catch(e){showMessage("message",e.message,"error")}
+}
+async function setStatus(id,status){
+  if(!status)return;
+  try{await api("/api/Staff/requests/"+id+"/status",{method:"PUT",headers:json,body:JSON.stringify({status})});showMessage("message","Request #"+id+" updated.","success");loadRequests()}
+  catch(e){showMessage("message",e.message,"error")}
+}
+async function loadPayments(){
+  try{
+    proofs=await api("/api/Payments");updateStats();
+    document.getElementById("paymentsTable").innerHTML=proofs.length?`<table><thead><tr><th>Request</th><th>Customer</th><th>Service</th><th>Reference</th><th>File</th><th>Uploaded</th><th>Status</th><th>Review</th></tr></thead><tbody>${proofs.map(p=>`<tr>
+<td><b>#${p.requestId}</b></td><td>${esc(p.customer)||"—"}</td><td>${esc(p.service)||"—"}</td><td>${esc(p.reference)||"—"}</td>
+<td><a class="card-link" style="margin:0" href="/api/Payments/${p.proofId}/file" target="_blank" rel="noopener">View ${esc(p.contentType==="application/pdf"?"PDF":"image")}</a><br><small style="color:var(--muted)">${esc(p.fileName)} · ${(p.fileSize/1024).toFixed(0)} KB</small></td>
+<td>${when(p.uploadedAt)}</td><td>${badge(p.reviewStatus)}</td>
+<td style="white-space:nowrap"><button onclick="review(${p.proofId},'Approved')">Approve</button> <button style="background:#a12424" onclick="review(${p.proofId},'Rejected')">Reject</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">No proof of payment has been uploaded yet.</div>';
+  }catch(e){document.getElementById("paymentsTable").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function review(id,status){
+  try{await api("/api/Payments/"+id+"/review",{method:"PUT",headers:json,body:JSON.stringify({status})});showMessage("message","Payment proof "+status.toLowerCase()+".","success");loadPayments()}
+  catch(e){showMessage("message",e.message,"error")}
+}
+async function loadStock(){
+  try{
+    const d=await api("/api/Manager/stock");
+    document.getElementById("stockTable").innerHTML=d.length?`<table><thead><tr><th>ID</th><th>Centre</th><th>Brand</th><th>Size</th><th>Type</th><th>Quantity</th><th>Unit price</th></tr></thead><tbody>${d.map(x=>`<tr><td>${x.id}</td><td>${esc(x.centre)||"—"}</td><td>${esc(x.brand)||"—"}</td><td>${esc(x.size)||"—"}</td><td>${esc(x.type)||"—"}</td><td>${x.stockQuantity??0}${(x.stockQuantity??0)<=5?' <span class="badge danger">Low</span>':""}</td><td>${money(x.unitPrice)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No stock recorded yet.</div>';
+  }catch(e){document.getElementById("stockTable").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+async function loadProfile(){
+  try{const d=await api("/api/Manager/profile");const f=document.getElementById("profileForm");
+    for(const k of ["firstName","lastName","email","idNo","street"])f.elements[k].value=d[k]||"";
+    document.getElementById("centreName").textContent=d.centre?("Centre: "+d.centre+" · Username: "+d.username):("Username: "+d.username);
+  }catch(e){showMessage("message",e.message,"error")}
+}
+document.getElementById("profileForm").onsubmit=async e=>{
+  e.preventDefault();
+  try{await api("/api/Manager/profile",{method:"PUT",headers:json,body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});showMessage("message","Profile updated.","success")}
+  catch(x){showMessage("message",x.message,"error")}
+};
+loadRequests();loadPayments();
+</script></body></html>

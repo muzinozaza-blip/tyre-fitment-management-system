@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TFC | Customer Portal</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23ff851b%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2762%27 font-weight=%27900%27 text-anchor=%27middle%27 fill=%27%23111820%27 font-family=%27Arial%27%3ET%3C/text%3E%3C/svg%3E"><meta name="theme-color" content="#111820"><link rel="stylesheet" href="/css/style.css"></head>
+<body class="dashboard">
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">TFC</span><div>Tyre Fitment Centre<small>Customer Portal</small></div></div>
+  <div class="topbar-actions"><span class="user-pill">Welcome, <b data-user-name></b></span><button class="btn btn-secondary btn-small" onclick="logout()">Logout</button></div>
+</header>
+<main class="container">
+  <section class="hero"><h1>Welcome back, <span data-user-name></span>.</h1><p>Manage your profile, vehicles and tyre fitment service requests in one place.</p><div class="hero-actions"><button class="btn btn-primary" onclick="showSection('booking')">Book a service</button><button class="btn btn-secondary" onclick="showSection('vehicles')">Manage vehicles</button></div></section>
+  <div id="message" class="message"></div>
+  <div class="cards">
+    <article class="card"><div class="card-icon">01</div><h3>My profile</h3><p>Keep your contact and address details up to date.</p><a class="card-link" href="#" onclick="showSection('profile');return false">View profile →</a></article>
+    <article class="card"><div class="card-icon">02</div><h3>My vehicles</h3><p>Add and manage the vehicles you bring to the fitment centre.</p><a class="card-link" href="#" onclick="showSection('vehicles');return false">Manage vehicles →</a></article>
+    <article class="card"><div class="card-icon">03</div><h3>Service requests</h3><p>Request a service and track its current status.</p><a class="card-link" href="#" onclick="showSection('booking');return false">Request service →</a></article>
+  </div>
+  <section id="profile" class="panel" style="margin-top:24px">
+    <div class="panel-head"><div><h2>My profile</h2><p style="margin:4px 0;color:var(--muted)">Your account information.</p></div><button class="btn btn-secondary btn-small" onclick="loadProfile()">Refresh</button></div>
+    <form id="profileForm" class="form-grid">
+      <div class="field"><label>First name</label><input name="firstName" required></div><div class="field"><label>Last name</label><input name="lastName"></div>
+      <div class="field"><label>Email</label><input name="email" type="email"></div><div class="field"><label>ID / phone</label><input name="idNo"></div>
+      <div class="field full"><label>Street address</label><input name="street"></div><div class="form-actions"><button class="btn btn-primary">Save changes</button></div>
+    </form>
+  </section>
+  <section id="vehicles" class="panel">
+    <div class="panel-head"><div><h2>My vehicles</h2><p style="margin:4px 0;color:var(--muted)">Register the vehicles you service with us.</p></div><button class="btn btn-secondary btn-small" onclick="loadVehicles()">Refresh</button></div>
+    <form id="vehicleForm" class="form-grid">
+      <div class="field"><label>Registration *</label><input name="registrationNumber" placeholder="CA 123-456" required></div>
+      <div class="field"><label>Make</label><select name="vehicleMakeId" id="vehicleMake"><option value="">Select make</option></select></div>
+      <div class="field"><label>Model</label><input name="vehicleModel" placeholder="e.g. Polo"></div>
+      <div class="field"><label>Type</label><select name="vehicleTypeId" id="vehicleType"><option value="">Select type</option></select></div>
+      <div class="field"><label>Year</label><input name="year" placeholder="2022"></div><div class="form-actions"><button class="btn btn-primary">Add vehicle</button></div>
+    </form>
+    <div id="vehiclesTable" class="table-wrap"><div class="empty">Loading vehicles...</div></div>
+  </section>
+  <section id="booking" class="panel">
+    <div class="panel-head"><div><h2>Book a service</h2><p style="margin:4px 0;color:var(--muted)">Send a request to the fitment centre. Staff can then confirm the appointment.</p></div></div>
+    <form id="bookingForm" class="form-grid">
+      <div class="field"><label>Service *</label><select name="tfcServiceId" id="serviceSelect" required><option value="">Loading services...</option></select></div>
+      <div class="field full"><label>Message / vehicle details</label><textarea name="note" maxlength="160" placeholder="Example: Wheel alignment for my Polo, registration CA 123-456."></textarea></div>
+      <div class="form-actions"><button class="btn btn-primary">Submit service request</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>My service requests</h2><p style="margin:4px 0;color:var(--muted)">Your latest requests and their status.</p></div><button class="btn btn-secondary btn-small" onclick="loadRequests()">Refresh</button></div>
+    <div id="requestsTable" class="table-wrap"><div class="empty">Loading requests...</div></div>
+  </section>
+  <section id="payments" class="panel">
+    <div class="panel-head"><div><h2>Proof of payment</h2><p style="margin:4px 0;color:var(--muted)">Upload a PDF, JPG or PNG (max 5 MB) for one of your service requests.</p></div><button class="btn btn-secondary btn-small" onclick="loadProofs()">Refresh</button></div>
+    <form id="proofForm" class="form-grid">
+      <div class="field"><label>Service request *</label><select name="requestId" id="proofRequest" required><option value="">Loading requests...</option></select></div>
+      <div class="field"><label>Payment reference</label><input name="reference" maxlength="100" placeholder="e.g. EFT ref or deposit slip no."></div>
+      <div class="field"><label>File *</label><input type="file" name="file" id="proofFile" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit" id="proofBtn">Upload proof</button></div>
+    </form>
+    <div id="proofsTable" class="table-wrap"><div class="empty">Loading uploads...</div></div>
+  </section>
+</main>
+<script src="/js/dashboard.js"></script>
+<script>
+setupDashboard(["Customer"]);
+function showSection(id){document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
+function badge(s){s=(s||"Pending");const c=/completed/i.test(s)?"success":/cancel/i.test(s)?"danger":/progress|approved/i.test(s)?"warning":"";return `<span class="badge ${c}">${esc(s)}</span>`;}
+async function loadProfile(){try{const d=await api("/api/Customers/me");const f=document.getElementById("profileForm");for(const k of ["firstName","lastName","email","idNo","street"])f.elements[k].value=d[k]||"";}catch(e){showMessage("message",e.message,"error");}}
+async function loadLookups(){try{const d=await api("/api/Customers/vehicle-lookups");document.getElementById("vehicleMake").innerHTML='<option value="">Select make</option>'+d.makes.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");document.getElementById("vehicleType").innerHTML='<option value="">Select type</option>'+d.types.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");const s=await api("/api/Customers/services");document.getElementById("serviceSelect").innerHTML='<option value="">Select a service</option>'+s.map(x=>`<option value="${x.id}">${esc(x.name)} — ${esc(x.centre)}${x.price!=null?" · R"+Number(x.price).toFixed(2):""}</option>`).join("");}catch(e){showMessage("message",e.message,"error");}}
+async function loadVehicles(){try{const d=await api("/api/Customers/vehicles");document.getElementById("vehiclesTable").innerHTML=d.length?`<table><thead><tr><th>Registration</th><th>Make</th><th>Model</th><th>Type</th><th>Year</th><th></th></tr></thead><tbody>${d.map(x=>`<tr><td><b>${esc(x.registrationNumber)}</b></td><td>${esc(x.make)||"—"}</td><td>${esc(x.vehicleModel)||"—"}</td><td>${esc(x.type)||"—"}</td><td>${esc(x.year)||"—"}</td><td><button class="btn btn-danger btn-small" onclick="removeVehicle(${x.vehicleId})">Remove</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">No vehicles yet. Add your first vehicle above.</div>';}catch(e){showMessage("message",e.message,"error");}}
+async function loadRequests(){try{const d=await api("/api/Customers/requests");document.getElementById("requestsTable").innerHTML=d.length?`<table><thead><tr><th>Request</th><th>Date</th><th>Service</th><th>Status</th><th>Message</th></tr></thead><tbody>${d.map(x=>`<tr><td>#${x.requestId}</td><td>${x.requestDate?new Date(x.requestDate).toLocaleString():"—"}</td><td>${esc(x.service)||"—"}</td><td>${badge(x.status)}</td><td>${esc(x.note)||"—"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">You have not submitted any service requests yet.</div>';}catch(e){showMessage("message",e.message,"error");}}
+document.getElementById("profileForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/Customers/profile",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});showMessage("message","Profile updated successfully.","success");}catch(x){showMessage("message",x.message,"error");}};
+document.getElementById("vehicleForm").onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.vehicleMakeId=o.vehicleMakeId?Number(o.vehicleMakeId):null;o.vehicleTypeId=o.vehicleTypeId?Number(o.vehicleTypeId):null;try{await api("/api/Customers/vehicles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});e.target.reset();showMessage("message","Vehicle added successfully.","success");loadVehicles();}catch(x){showMessage("message",x.message,"error");}};
+async function removeVehicle(id){if(!confirm("Remove this vehicle from your account?"))return;try{await api("/api/Customers/vehicles/"+id,{method:"DELETE"});loadVehicles();showMessage("message","Vehicle removed.","success");}catch(e){showMessage("message",e.message,"error");}}
+document.getElementById("bookingForm").onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.tfcServiceId=Number(o.tfcServiceId);try{await api("/api/Customers/requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});e.target.reset();showMessage("message","Service request submitted successfully.","success");loadRequests();}catch(x){showMessage("message",x.message,"error");}};
+loadProfile();loadLookups();loadVehicles();loadRequests();
+</script>
+<script>
+function proofBadge(s){const c=s==="Approved"?"success":s==="Rejected"?"danger":"warning";return `<span class="badge ${c}">${esc(s)}</span>`;}
+async function loadProofRequests(){try{const d=await api("/api/Customers/requests");document.getElementById("proofRequest").innerHTML='<option value="">Select a request</option>'+d.map(x=>`<option value="${x.requestId}">#${x.requestId} — ${esc(x.service)||"Service"} (${x.requestDate?new Date(x.requestDate).toLocaleDateString():""})</option>`).join("");}catch(e){showMessage("message",e.message,"error");}}
+async function loadProofs(){try{const d=await api("/api/Payments/mine");document.getElementById("proofsTable").innerHTML=d.length?`<table><thead><tr><th>Request</th><th>File</th><th>Reference</th><th>Uploaded</th><th>Status</th></tr></thead><tbody>${d.map(p=>`<tr><td>#${p.requestId}</td><td><a class="card-link" style="margin:0" href="/api/Payments/${p.proofId}/file" target="_blank" rel="noopener">${esc(p.fileName)}</a> <small style="color:var(--muted)">${(p.fileSize/1024).toFixed(0)} KB</small></td><td>${esc(p.reference)||"—"}</td><td>${new Date(p.uploadedAt).toLocaleString()}</td><td>${proofBadge(p.reviewStatus)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">No proof of payment uploaded yet.</div>';}catch(e){document.getElementById("proofsTable").innerHTML=`<div class="empty">${esc(e.message)}</div>`;}}
+document.getElementById("proofForm").onsubmit=async e=>{
+  e.preventDefault();
+  const f=document.getElementById("proofFile").files[0];
+  if(f&&f.size>5*1024*1024){showMessage("message","The file is too large. Maximum size is 5 MB.","error");return;}
+  const btn=document.getElementById("proofBtn");btn.disabled=true;btn.textContent="Uploading...";
+  try{
+    const r=await fetch("/api/Payments/upload",{method:"POST",body:new FormData(e.target),credentials:"same-origin"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.message||"Upload failed.");
+    e.target.reset();showMessage("message",d.message||"Uploaded.","success");loadProofs();
+  }catch(x){showMessage("message",x.message,"error");}
+  finally{btn.disabled=false;btn.textContent="Upload proof";}
+};
+loadProofRequests();loadProofs();
+</script></body></html>
