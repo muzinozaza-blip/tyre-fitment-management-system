@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TFC | Staff Dashboard</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23ff851b%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2762%27 font-weight=%27900%27 text-anchor=%27middle%27 fill=%27%23111820%27 font-family=%27Arial%27%3ET%3C/text%3E%3C/svg%3E"><meta name="theme-color" content="#111820"><link rel="stylesheet" href="/css/style.css"></head>
+<body class="dashboard">
+<header class="topbar"><div class="brand"><span class="brand-mark">TFC</span><div>Tyre Fitment Centre<small>Staff Workspace</small></div></div><div class="topbar-actions"><span class="user-pill">Welcome, <b data-user-name></b></span><button class="btn btn-secondary btn-small" onclick="logout()">Logout</button></div></header>
+<main class="container">
+<section class="page-head"><div><span class="eyebrow">Staff workspace</span><h1>Customer service requests</h1><p>See what customers have requested and keep each request's status up to date.</p></div><span class="badge" data-user-role></span></section>
+<div id="message" class="message"></div>
+<section class="stats" style="grid-template-columns:repeat(4,1fr)">
+<div class="stat"><span>All requests</span><strong id="cAll">-</strong></div><div class="stat"><span>Pending</span><strong id="cPending">-</strong></div><div class="stat"><span>In progress</span><strong id="cProgress">-</strong></div><div class="stat"><span>Completed</span><strong id="cDone">-</strong></div>
+</section>
+<section class="panel">
+<div class="panel-head"><h2>Service requests</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="filter" style="width:auto"><option value="">All statuses</option></select><a class="btn btn-secondary btn-small" href="/customers.html">View customers</a><button class="btn btn-secondary btn-small" onclick="loadRequests()">↻ Refresh</button></div></div>
+<div id="requestsTable" class="table-wrap"><div class="empty">Loading requests…</div></div>
+</section>
+</main><script src="/js/dashboard.js"></script><script>
+setupDashboard(["Staff"]);
+let all=[],statuses=[];
+function badge(s){s=s||"Pending";const c=/complete/i.test(s)?"success":/cancel/i.test(s)?"danger":/progress|approved/i.test(s)?"warning":"";return `<span class="badge ${c}">${esc(s)}</span>`}
+function render(){
+  const f=document.getElementById("filter").value;
+  const d=f?all.filter(x=>x.status===f):all;
+  document.getElementById("cAll").textContent=all.length;
+  document.getElementById("cPending").textContent=all.filter(x=>/pending/i.test(x.status)).length;
+  document.getElementById("cProgress").textContent=all.filter(x=>/progress|approved/i.test(x.status)).length;
+  document.getElementById("cDone").textContent=all.filter(x=>/complete/i.test(x.status)).length;
+  document.getElementById("requestsTable").innerHTML=d.length?`<table><thead><tr><th>Request</th><th>Date</th><th>Customer</th><th>Service</th><th>Technician</th><th>Message</th><th>Status</th><th>Update</th></tr></thead><tbody>${d.map(x=>`<tr><td><b>#${x.requestId}</b></td><td>${x.requestDate?new Date(x.requestDate).toLocaleString():"—"}</td><td>${esc(x.customer)||"—"}${x.customerEmail?`<br><small style="color:var(--muted)">${esc(x.customerEmail)}</small>`:""}</td><td>${esc(x.service)||"—"}${x.centre?`<br><small style="color:var(--muted)">${esc(x.centre)}</small>`:""}</td><td>${esc(x.technician)||"—"}</td><td>${esc(x.message)||"—"}</td><td>${badge(x.status)}</td><td><select onchange="setStatus(${x.requestId},this.value)"><option value="">Change…</option>${statuses.map(s=>`<option>${esc(s)}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>`:'<div class="empty">No service requests found.</div>';
+}
+async function loadRequests(){
+  try{
+    const [r,s]=await Promise.all([api("/api/Staff/requests"),api("/api/Staff/statuses")]);
+    all=r;statuses=s.map(x=>x.statusName).filter(Boolean);
+    const sel=document.getElementById("filter"),cur=sel.value;
+    sel.innerHTML='<option value="">All statuses</option>'+statuses.map(x=>`<option>${esc(x)}</option>`).join("");sel.value=cur;
+    render();
+  }catch(e){document.getElementById("requestsTable").innerHTML=`<div class="empty">${esc(e.message)}</div>`;}
+}
+async function setStatus(id,status){
+  if(!status)return;
+  try{await api("/api/Staff/requests/"+id+"/status",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});showMessage("message","Request #"+id+" updated.","success");loadRequests();}
+  catch(e){showMessage("message",e.message,"error");}
+}
+document.getElementById("filter").addEventListener("change",render);
+loadRequests();
+</script></body></html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TFC | Register</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23ff851b%27/%3E%3Ctext x=%2750%27 y=%2770%27 font-size=%2762%27 font-weight=%27900%27 text-anchor=%27middle%27 fill=%27%23111820%27 font-family=%27Arial%27%3ET%3C/text%3E%3C/svg%3E"><meta name="theme-color" content="#111820"><link rel="stylesheet" href="/css/style.css"></head>
+<body class="auth-page">
+<div class="auth-shell">
+  <section class="auth-visual">
+    <div class="brand"><span class="brand-mark">TFC</span><div>Tyre Fitment Centre<small>Customer portal</small></div></div>
+    <h1>Create your customer account.</h1>
+    <p>Register once, then manage your vehicles and service requests from your personal dashboard.</p>
+  </section>
+  <section class="auth-form">
+    <h2>Create account</h2><p class="subtitle">Your account is free and takes less than a minute.</p>
+    <div id="message" class="message"></div>
+    <form id="registerForm">
+      <div class="row"><div class="field"><label>First name *</label><input name="firstName" required autocomplete="given-name"></div><div class="field"><label>Last name</label><input name="lastName" autocomplete="family-name"></div></div>
+      <div class="row"><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email"></div><div class="field"><label>Phone / ID number</label><input name="idNo"></div></div>
+      <div class="field"><label>Street address</label><input name="street" autocomplete="street-address"></div>
+      <div class="field"><label>Username *</label><input name="username" required autocomplete="username"></div>
+      <div class="row"><div class="field"><label>Password *</label><div class="password-wrap"><input id="password" name="password" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="toggle-password" onclick="togglePassword('password',this)">Show</button></div></div><div class="field"><label>Confirm password *</label><div class="password-wrap"><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="toggle-password" onclick="togglePassword('confirmPassword',this)">Show</button></div></div></div>
+      <label class="check"><input type="checkbox" required> <span>I confirm that the information provided is correct.</span></label>
+      <button class="btn btn-primary" type="submit">Create customer account</button>
+    </form>
+    <div class="auth-footer">Already have an account? <a href="/#login">Sign in</a></div>
+  </section>
+</div>
+<script src="/js/register.js"></script>
+<script>
+function togglePassword(id,b){const i=document.getElementById(id);i.type=i.type==="password"?"text":"password";b.textContent=i.type==="password"?"Show":"Hide";}
+</script>
+</body></html>
